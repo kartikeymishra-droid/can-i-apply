@@ -1,0 +1,104 @@
+* { box-sizing: border-box; min-width: 0; }
+
+body {
+  margin: 0 auto;
+  max-width: 1080px;
+  min-height: 100vh;
+  padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+  background: #f1f1ef;
+  color: #161616;
+  font: 15px/1.5 Inter, system-ui, sans-serif;
+}
+
+a { color: inherit; }
+button, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid #1f5fd0; outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* Top bar */
+header { display: flex; align-items: center; gap: 28px; padding: 18px 0; }
+.name { font-weight: 600; font-size: 18px; text-decoration: none; }
+nav { display: flex; gap: 20px; }
+nav a { text-decoration: none; color: #666; padding: 8px 0; }
+nav a[aria-current] { color: #161616; box-shadow: inset 0 -2px #161616; }
+.grad { margin-left: auto; color: #666; }
+.grad select, #example {
+  margin-left: 6px;
+  padding: 9px 12px;
+  background: #fff;
+  color: #161616;
+  border: 1px solid #cfcfca;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* List and detail */
+main { flex: 1; }
+#jobs { display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
+.list, article, .paste, #answer { background: #fff; border-radius: 12px; }
+.list { overflow: hidden; }
+.list h2 { margin: 0; padding: 16px 18px 6px; font-size: 13px; font-weight: 500; color: #666; }
+.list button {
+  display: block;
+  width: 100%;
+  padding: 11px 18px;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.list button:hover { background: #f7f7f5; }
+.list button[aria-current] { background: #ececea; }
+.list button:focus-visible { outline-offset: -2px; }
+.list strong { display: block; font-weight: 500; }
+.list span { color: #666; font-size: 14px; }
+
+article { position: sticky; top: 16px; padding: 26px 28px 30px; }
+article h1 { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; }
+.sub { margin: 4px 0 0; color: #666; }
+.status { margin: 20px 0 24px; padding: 12px 14px; border-radius: 8px; background: #efefec; }
+.status.fits { background: #e3f1e5; color: #17491f; }
+.status.out { background: #fae6e3; color: #7c1d12; }
+article h2 { margin: 20px 0 4px; font-size: 14px; font-weight: 500; color: #666; }
+article p { margin: 0; overflow-wrap: anywhere; }
+mark { background: #ffe98a; color: inherit; padding: 1px 2px; border-radius: 2px; }
+.links { margin-top: 26px !important; display: flex; flex-wrap: wrap; gap: 20px; }
+#back { display: none; margin: 0 0 14px; padding: 6px 0; background: none; border: 0; color: #666; cursor: pointer; }
+
+/* Check a posting */
+#check { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.paste, #answer { padding: 20px; }
+.paste label { font-weight: 500; }
+textarea {
+  display: block;
+  width: 100%;
+  height: 320px;
+  margin: 10px 0 12px;
+  padding: 12px;
+  border: 1px solid #cfcfca;
+  border-radius: 8px;
+  resize: vertical;
+}
+#example { margin: 0; }
+#answer .status { margin: 0 0 16px; }
+#answer p { margin: 0 0 12px; overflow-wrap: anywhere; }
+
+footer { padding: 28px 0; color: #666; font-size: 14px; }
+
+@media (max-width: 760px) {
+  body { padding: 0 14px; }
+  header { flex-wrap: wrap; gap: 4px 20px; padding: 14px 0; }
+  .grad { width: 100%; margin: 6px 0 0; }
+  .grad select, textarea { font-size: 16px; }
+  nav { margin-left: auto; }
+  #jobs, #check { grid-template-columns: 1fr; }
+  textarea { height: 200px; }
+  article { position: static; padding: 18px; }
+
+  /* On a phone, show the list or one job, not both. */
+  #jobs article { display: none; }
+  #jobs.open .list { display: none; }
+  #jobs.open article, #jobs.open #back { display: block; }
+}
