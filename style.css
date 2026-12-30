@@ -34,24 +34,24 @@ nav a[aria-current] { color: #161616; box-shadow: inset 0 -2px #161616; }
   cursor: pointer;
 }
 
+.intro { margin: 0 0 16px; color: #666; }
+
 /* List and detail */
 main { flex: 1; }
 #jobs { display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
 .list, article, .paste, #answer { background: #fff; border-radius: 12px; }
 .list { overflow: hidden; }
 .list h2 { margin: 0; padding: 16px 18px 6px; font-size: 13px; font-weight: 500; color: #666; }
-.list button {
+.list a {
   display: block;
   width: 100%;
   padding: 11px 18px;
   text-align: left;
-  background: none;
-  border: 0;
-  cursor: pointer;
+  text-decoration: none;
 }
-.list button:hover { background: #f7f7f5; }
-.list button[aria-current] { background: #ececea; }
-.list button:focus-visible { outline-offset: -2px; }
+.list a:hover { background: #f7f7f5; }
+.list a[aria-current] { background: #ececea; }
+.list a:focus-visible { outline-offset: -2px; }
 .list strong { display: block; font-weight: 500; }
 .list span { color: #666; font-size: 14px; }
 
@@ -65,7 +65,7 @@ article h2 { margin: 20px 0 4px; font-size: 14px; font-weight: 500; color: #666;
 article p { margin: 0; overflow-wrap: anywhere; }
 mark { background: #ffe98a; color: inherit; padding: 1px 2px; border-radius: 2px; }
 .links { margin-top: 26px !important; display: flex; flex-wrap: wrap; gap: 20px; }
-#back { display: none; margin: 0 0 14px; padding: 6px 0; background: none; border: 0; color: #666; cursor: pointer; }
+#back { display: none; margin: 0 0 14px; padding: 6px 0; color: #666; }
 
 /* Check a posting */
 #check { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
@@ -100,5 +100,6 @@ footer { padding: 28px 0; color: #666; font-size: 14px; }
   /* On a phone, show the list or one job, not both. */
   #jobs article { display: none; }
   #jobs.open .list { display: none; }
-  #jobs.open article, #jobs.open #back { display: block; }
+  #jobs.open article { display: block; }
+  #jobs.open #back { display: inline-block; }
 }

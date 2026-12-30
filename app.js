@@ -2,6 +2,7 @@ const $ = (id) => document.getElementById(id);
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const GROUPS = [
   ["fits", "Takes your year"],
+  ["mixed", "Depends on the degree or program"],
   ["unknown", "Doesn't give a year"],
   ["out", "Doesn't take your year"],
 ];
@@ -12,6 +13,8 @@ You are working toward a bachelor's or master's degree in computer science.
 You expect to graduate between December 2027 and June 2028.
 You have built something you're proud of.`;
 
+const SAVED = "can-i-apply-graduation";
+const slug = (company) => company.toLowerCase().replace(/ /g, "-");
 let selected = "Moloco";
 
 for (const role of ROLES) role.read = readPosting(`${role.date}\n${role.degree}`);
@@ -23,6 +26,7 @@ for (let year = 2027; year <= 2030; year++) {
   }
 }
 $("grad").value = monthKey(2029, 5);
+try { if (localStorage.getItem(SAVED)) $("grad").value = localStorage.getItem(SAVED); } catch {}
 
 const myDate = () => Number($("grad").value);
 const myLabel = () => $("grad").selectedOptions[0].text;
@@ -43,6 +47,7 @@ function statusLine(read) {
   const text = {
     fits: `Takes ${myLabel()} graduates.`,
     out: `Doesn't take ${myLabel()} graduates.`,
+    mixed: `The posting gives more than one set of dates. Check which applies to you.`,
     unknown: "The posting doesn't give a graduation year.",
   }[status];
   return `<p class="status ${status}">${text}</p>`;
@@ -53,10 +58,10 @@ function drawList() {
     const roles = ROLES.filter((r) => checkDate(r.read, myDate()) === status);
     if (!roles.length) return "";
     return `<h2>${title} (${roles.length})</h2>` + roles.map((r) => `
-      <button type="button" data-company="${r.company}"${r.company === selected ? ' aria-current="true"' : ""}>
-        <strong>${r.role}</strong>
-        <span>${r.company}, ${r.place}</span>
-      </button>`).join("");
+      <a href="#${slug(r.company)}"${r.company === selected ? ' aria-current="true"' : ""}>
+        <strong>${r.company}</strong>
+        <span>${r.role}, ${r.place}</span>
+      </a>`).join("");
   }).join("");
 }
 
@@ -67,7 +72,7 @@ function drawDetail() {
   const section = (title, html) => `<h2>${title}</h2><p>${html}</p>`;
 
   $("detail").innerHTML = `
-    <button type="button" id="back">Back to list</button>
+    <a id="back" href="#jobs">Back to list</a>
     <h1>${r.role}</h1>
     <p class="sub">${r.company}, ${r.place}</p>
     ${statusLine(r.read)}
@@ -87,7 +92,7 @@ function drawAnswer() {
   }
   const read = readPosting(text);
   $("answer").innerHTML = statusLine(read) + (read.windows
-    ? `<p>Graduation dates accepted: ${describe(read.windows)}</p><p>Based on this line:<br><mark>${escapeHtml(read.evidence)}</mark></p>`
+    ? `<p>Graduation dates accepted: ${[read, ...(read.others || [])].map((r) => describe(r.windows)).join("; ")}</p><p>Based on this line:<br>${[read, ...(read.others || [])].map((r) => `<mark>${escapeHtml(r.evidence)}</mark>`).join("<br>")}</p>`
     : "<p>Read the posting yourself to be sure. Unusual wording can be missed.</p>")
     + (read.degrees.length ? `<p>Degrees mentioned: ${read.degrees.join(", ")}</p>` : "");
 }
@@ -98,35 +103,32 @@ function draw() {
   drawAnswer();
 }
 
-function showTab() {
-  const check = location.hash === "#check";
+// The address picks the view: #jobs, #check, or one job such as #moloco.
+// That makes the browser's Back button work and lets you link to a job.
+function showView() {
+  const name = location.hash.slice(1);
+  const check = name === "check";
+  const role = ROLES.find((r) => slug(r.company) === name);
+  if (role) selected = role.company;
   $("jobs").hidden = check;
   $("check").hidden = !check;
+  document.querySelector(".intro").hidden = check;
+  $("jobs").classList.toggle("open", Boolean(role));
   $("tab-jobs").toggleAttribute("aria-current", !check);
   $("tab-check").toggleAttribute("aria-current", check);
-  scrollTo(0, 0);
+  draw();
+  if (check || innerWidth <= 760) scrollTo(0, 0);
 }
 
-$("grad").addEventListener("change", draw);
+$("grad").addEventListener("change", () => {
+  try { localStorage.setItem(SAVED, $("grad").value); } catch {}
+  draw();
+});
 $("paste").addEventListener("input", drawAnswer);
 $("example").addEventListener("click", () => {
   $("paste").value = EXAMPLE;
   drawAnswer();
 });
-$("list").addEventListener("click", (event) => {
-  const button = event.target.closest("button");
-  if (!button) return;
-  selected = button.dataset.company;
-  $("jobs").classList.add("open");
-  drawList();
-  drawDetail();
-  if (innerWidth <= 760) scrollTo(0, 0);
-  else $("list").querySelector("[aria-current]").focus();
-});
-$("detail").addEventListener("click", (event) => {
-  if (event.target.id === "back") $("jobs").classList.remove("open");
-});
-addEventListener("hashchange", showTab);
+addEventListener("hashchange", showView);
 
-draw();
-showTab();
+showView();

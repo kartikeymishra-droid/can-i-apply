@@ -37,6 +37,6 @@ It's plain pattern matching with no AI model, so it can misread unusual wording.
 - `roles.js` has the 10 internships
 - `app.js` runs the page
 - `extension/` is the browser extension (it has its own copy of `eligibility.js`)
-- `test.js` has 29 test sentences (`node test.js`)
+- `test.js` has 57 test sentences (`node test.js`)
 
 The internships were checked by hand on December 29, 2026 and don't update on their own. Not affiliated with Dovs.

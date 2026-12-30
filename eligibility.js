@@ -3,7 +3,7 @@
 // point at the exact words it came from.
 //
 //   const result = readPosting(text);
-//   checkDate(result, monthKey(2029, 5));  // "fits" | "out" | "unknown"
+//   checkDate(result, monthKey(2029, 5));  // "fits" | "out" | "mixed" | "unknown"
 
 {
   const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -24,9 +24,14 @@
   // Skips "undergraduate" and "graduate student", which aren't about when you graduate.
   const GRADUATION = new RegExp(
     "(?<!under|post)graduat(?!e (?:student|degree|program|school|level|stud))|class of|" +
-    `(?:complet|obtain|receiv|earn|finish)\\w*[^.]{0,40}degree|degree (?:by|in) (?=(?:${NAME})\\b|20\\d\\d)`, "i"
+    `(?:complet|obtain|receiv|earn|finish)\\w*[^.]{0,40}degree|degree completion|degree (?:by|in) (?=(?:${NAME})\\b|20\\d\\d)`, "i"
   );
   const RETURNING = /return(?:ing)? to (?:school|college|university|campus|(?:an? |your |their )?(?:degree|academic)? ?program)[^.]*?\b(?:after|following|in)\b/i;
+
+  // Rewrite "12/2027" and "Dec '27" as "December 2027" and "Dec 2027".
+  const spellOut = (text) => text
+    .replace(/\b(0?[1-9]|1[0-2])\/(20\d\d)\b/g, (_, month, year) => `${MONTHS[month - 1]} ${year}`)
+    .replace(new RegExp(`\\b(${NAME})\\.?\\s*['’](\\d\\d)\\b`, "gi"), "$1 20$2");
 
   // One number per month, so dates can be compared with < and >.
   const monthKey = (year, month) => year * 12 + month - 1;
@@ -44,8 +49,11 @@
   // Stopping there keeps "graduating in 2028, for our Summer 2027 program" from
   // reading the program date as a graduation date.
   function findDates(text) {
+    text = spellOut(text);
     const matches = [...text.matchAll(DATE)];
     if (!matches.length) return null;
+    // "500 graduates since 2021" and "within 2 years of 2027" aren't requirements.
+    if (/\bsince\s*$|\bwithin\b.*\bof\s*$/i.test(text.slice(0, matches[0].index))) return null;
     const run = [matches[0]];
     const gaps = [];
     for (const next of matches.slice(1)) {
@@ -72,7 +80,8 @@
       return isSpan ? [[first[0], last[1]]] : ranges;
     }
     if (negated && /\bbefore\b/i.test(before)) return [[first[0], Infinity]];
-    if (/\buntil\b|\bafter\b|no earlier than|no sooner than/i.test(before)) return [[first[0], Infinity]];
+    if (/\buntil\b|on or after|no earlier than|no sooner than/i.test(before)) return [[first[0], Infinity]];
+    if (/\bafter\b/i.test(before)) return [[first[1] + 1, Infinity]];
     if (/^\s*(?:or|and|&)?\s*(?:later|after|beyond|onwards?)\b|^\s*\+/i.test(after)) return [[first[0], Infinity]];
     if (/\bbefore\b|prior to/i.test(before)) return [[-Infinity, first[0] - 1]];
     if (/\bby\b|no later than|\bthrough\b/i.test(before)) return [[-Infinity, first[1]]];
@@ -82,15 +91,19 @@
 
   function readDegrees(text) {
     const found = [];
-    if (/\bbachelor|\bundergrad|\bB\.?S\.?(?:c)?\b|\bB\.?A\.?\b/i.test(text)) found.push("Bachelor's");
-    if (/\bmaster[’']?s|\bM\.?S\.?(?:c)?\b|\bpostgrad/i.test(text)) found.push("Master's");
+    if (/\bbachelor|\bundergrad/i.test(text) || /\bB\.?[SA]\.?\b/.test(text)) found.push("Bachelor's");
+    if (/\bmaster[’']?s|\bpostgrad/i.test(text) || /\/ ?MS\b|\b(?:or|and) MS\b|\bM\.S\.|\bMS (?:degree|in|or|and|student|candidate|program)\b/.test(text)) found.push("Master's");
     if (/\bph\.?\s?d\b|\bdoctora/i.test(text)) found.push("PhD");
     return found;
   }
 
   function readPosting(text) {
     const degrees = readDegrees(text);
-    const sentences = text.split(/\n+|[•●]|(?<=[.!?;])\s+(?=[A-Z])/).map((s) => s.trim()).filter(Boolean);
+    const lines = text.split(/\n+|[•●]|(?<=[.!?;])\s+(?=[A-Z])/).map((s) => s.trim()).filter(Boolean);
+
+    // Join a heading such as "Expected graduation date:" to the line under it.
+    const sentences = lines.map((line, i) => (line.endsWith(":") && lines[i + 1] ? `${line} ${lines[i + 1]}` : line));
+    const found = [];
 
     for (const sentence of sentences) {
       const hit = sentence.match(GRADUATION);
@@ -99,7 +112,11 @@
       const dates = findDates(sentence.slice(hit.index)) || findDates(sentence);
       // "will not graduate before 2028" means 2028 or later.
       const negated = /\bnot\s+$/i.test(sentence.slice(0, hit.index));
-      if (dates) return { windows: toWindows(dates, negated), evidence: sentence, degrees };
+      if (dates) found.push({ windows: toWindows(dates, negated), evidence: sentence });
+    }
+
+    if (found.length) {
+      return { ...found[0], others: found.slice(1), degrees };
     }
 
     // "Returning to school after summer 2027" means graduating any time later.
@@ -113,7 +130,11 @@
 
   function checkDate(result, key) {
     if (!result.windows) return "unknown";
-    return result.windows.some(([from, to]) => key >= from && key <= to) ? "fits" : "out";
+    const inside = ({ windows }) => windows.some(([from, to]) => key >= from && key <= to);
+    const answers = new Set([result, ...(result.others || [])].map(inside));
+    // Two lines that disagree, such as different dates for bachelor's and master's.
+    if (answers.size > 1) return "mixed";
+    return answers.has(true) ? "fits" : "out";
   }
 
   Object.assign(globalThis, { monthKey, readPosting, checkDate });
