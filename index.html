@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Can I apply?</title>
+<meta name="claude:search" content="A prototype graduation-year checker for internship listings. Choose when you graduate and ten software internships are marked as fitting, ruling you out or not stating a date, each with a timeline bar and the line from the posting. You can also paste any job posting to check it. White, black and red timetable look; an eligibility filter for a job board.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f3f3f3);--dim:light-dark(#5c5c5c,#ababab);--line:light-dark(#d9d9d9,#383838);--track:light-dark(#ececec,#262626);--red:light-dark(#d10027,#ff5a6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,Helvetica,Arial,sans-serif;overflow-x:clip}
+.band{max-width:1180px;margin:auto;padding:28px max(4vw,16px)}
+h1,h2,.big{font-stretch:112%;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:26px}p{max-width:68ch;margin:10px 0}
+a{color:inherit;text-underline-offset:3px}
+select,textarea,button{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:2px solid var(--ink);border-radius:0;min-height:44px;padding:8px 12px}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.dim{color:var(--dim)}.small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header.band{border-top:10px solid var(--ink);padding-bottom:20px}
+.ask{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:20px;font-weight:600}
+.count{display:flex;gap:18px;align-items:center;margin-top:22px}
+.big{flex:none;font-size:clamp(76px,14vw,136px);color:var(--red);line-height:.85;font-variant-numeric:tabular-nums}
+.count p{font-size:20px;line-height:1.3;margin:0}
+</style>
+<header class="band">
+  <h1>Can I apply?</h1>
+  <p>A graduation-year check for internship listings on Dovs. Unofficial prototype by Kartikey Mishra.</p>
+  <div class="ask">
+    <label for="season">I graduate in</label>
+    <select id="season"><option value="5">Spring</option><option value="8">Summer</option><option value="12">Fall</option></select>
+    <select id="year" aria-label="Graduation year"><option>2027</option><option>2028</option><option selected>2029</option><option>2030</option></select>
+  </div>
+  <div class="count" aria-live="polite"><div class="big" id="outN"></div><p id="outText"></p></div>
+</header>
+
+<style>
+.bar-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-top:4px solid var(--ink);padding-top:12px}
+.bar-top label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
+.role{border-bottom:1px solid var(--line)}
+.role summary{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.6fr) 128px;gap:6px 24px;align-items:center;padding:14px 0;cursor:pointer;list-style:none}
+.role summary::-webkit-details-marker{display:none}
+.role b{font-size:18px;display:block;line-height:1.25}
+.track{position:relative;height:18px;background:var(--track);overflow:hidden}
+.track i{position:absolute;top:0;bottom:0;background:var(--ink)}
+.track u{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--red)}
+.none{font-size:14px;color:var(--dim)}
+.chip{font-weight:700;text-align:right}.chip.out{color:var(--red)}.chip.unknown{color:var(--dim);font-weight:500}
+.chip::after{content:" +";font-weight:400;color:var(--dim)}.role[open]>summary .chip::after{content:" −"}
+.axis{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.6fr) 128px;gap:24px;font-size:14px;color:var(--dim)}
+.axis div{grid-column:2;display:grid;grid-template-columns:repeat(4,1fr)}
+.more{display:grid;grid-template-columns:1fr 1fr;gap:12px 28px;padding:2px 0 20px}
+.more h3{font-size:14px;margin:0 0 2px;color:var(--dim);font-weight:500}.more p{margin:0}
+.links{grid-column:1/-1}
+@media(max-width:620px){.role summary{grid-template-columns:minmax(0,1fr) auto}.role summary .when{grid-column:1/-1;grid-row:2}.axis{grid-template-columns:1fr}.axis div{grid-column:1}.more{grid-template-columns:1fr}}
+</style>
+<main>
+<section class="band" style="padding-top:8px">
+  <div class="bar-top"><h2>10 software internships</h2><label for="hide"><input type="checkbox" id="hide">Hide roles that rule me out</label></div>
+  <p class="small dim">Black shows the graduation dates a posting accepts. The red line is you. Open a role to see the proof.</p>
+  <div class="axis" aria-hidden="true"><div><span>2027</span><span>2028</span><span>2029</span><span>2030</span></div></div>
+  <div id="roles"></div>
+  <p class="small dim">Postings checked December 29, 2026. This checks graduation dates only. Roles can have other requirements, such as location, degree or work authorization.</p>
+</section>
+
+<style>
+.found{border-top:4px solid var(--ink);padding-top:14px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:16px}
+.facts strong{display:block;font-size:52px;font-stretch:112%;font-weight:800;line-height:1}
+.facts p{margin:6px 0 0}
+@media(max-width:620px){.facts{grid-template-columns:1fr}.facts div{display:grid;grid-template-columns:64px 1fr;align-items:start}}
+</style>
+<section class="band"><div class="found">
+  <h2>Why I built it</h2>
+  <div class="facts">
+    <div><strong>5</strong><p>of the 10 postings limit when you can graduate.</p></div>
+    <div><strong>4</strong><p>of those 5 have the date missing or cut off in the Dovs summary.</p></div>
+    <div><strong>3</strong><p>of the 10 are tagged Master's or PhD on Dovs but accept bachelor's students.</p></div>
+  </div>
+  <p>A student can spend time on a page for a role that was never open to them, and someone who does qualify can be put off by the wrong tag. I picked these 10 from the software internships on Dovs, so they aren't a random sample.</p>
+</div></section>
+
+<style>
+.try{border-top:4px solid var(--ink);padding-top:14px}
+textarea{width:100%;min-height:150px;resize:vertical;display:block;margin:6px 0 12px}
+#result{border-left:0;background:var(--track);padding:16px 18px}
+#result .chip::after{content:none}#result p{margin:4px 0;overflow-wrap:anywhere}#result b{font-size:20px}
+</style>
+<section class="band"><div class="try">
+  <h2>Try any posting</h2>
+  <p>The same code reads whatever you paste here. Nothing leaves this page.</p>
+  <label for="paste" style="font-weight:600">Job posting text</label>
+  <textarea id="paste">Join our Summer 2027 internship program in Denver.
+You are working toward a bachelor's or master's degree in computer science.
+You expect to graduate in December 2028 or later.</textarea>
+  <p class="small dim">The text above is a made-up example. Replace it with a real posting.</p>
+  <div id="result" aria-live="polite"></div>
+</div></section>
+
+<section class="band"><div class="try">
+  <h2>How it works</h2>
+  <p>It finds the sentence about graduating, pulls out the dates, then uses the words around them ("between", "by", "or later") to decide which months count. If it can't find a date, it says so and doesn't guess.</p>
+  <p>On Dovs, this could run once when a job is imported. The result could power a graduation-year filter and a warning beside "Start your page".</p>
+  <p>It can still misread unusual wording, which is why it always shows the line it used.</p>
+</div></section>
+</main>
+<footer class="band small dim">Not affiliated with Dovs or any company listed.</footer>
+
+<script src="eligibility.js"></script>
+<script>
+{
+  // date and degree: short excerpts from each original posting.
+  // dovsDate and dovsTag: what the Dovs summary showed on December 29, 2026.
+  const ROLES = [
+    { company: "Handshake", role: "Software Engineer Intern", place: "San Francisco", date: "expected graduation date between Spring 2027 and Spring 2028", degree: "undergraduate program", dovsDate: "No graduation date in the summary. It is under “Full job description”.", dovs: "handshake/software-engineer-intern", post: "https://jobs.ashbyhq.com/handshake/6741d7db-47e5-4ccf-835c-0abb2d03d774" },
+    { company: "Moloco", role: "Software Engineer Intern", place: "Menlo Park or Seattle", date: "must be graduating and obtaining their degree by June of 2028", degree: "Bachelor's, Master's or PhD program", dovsDate: "“must be graduating and obtaining…”", dovsTag: "PhD", dovs: "moloco/software-engineer-intern-2027-summer-u-s", post: "https://job-boards.greenhouse.io/moloco/jobs/8220100003", note: "The date limit applies to bachelor's and master's students." },
+    { company: "Benchling", role: "Software Engineer, Intern", place: "San Francisco", date: "expected graduation date between Dec 2027 and Summer 2028", degree: "BS/MS degree", dovsDate: "“STEM fields with an…”", dovsTag: "Master's", dovs: "benchling/software-engineer-intern-summer-2027", post: "https://jobs.ashbyhq.com/benchling/96370d1b-d35e-446b-8e26-dce088860099" },
+    { company: "Podium", role: "Software Engineering Intern", place: "Lehi, Utah", date: "graduating in December 2027 or May/December 2028", degree: "", dovsDate: "“graduating in…”", dovs: "podium/software-engineering-intern", post: "https://job-boards.greenhouse.io/podium81/jobs/8396524" },
+    { company: "Stand Insurance", role: "Software Engineer Intern, Applied Science", place: "San Francisco", date: "on track to graduate between December 2027 and June 2028", degree: "", dovsDate: "Shows the full dates.", dovs: "stand-insurance/software-engineer-intern-applied-science-summer-2027", post: "https://jobs.ashbyhq.com/standinsurance/3b895f53-9bb3-4b0f-a6da-6745a7736f58" },
+    { company: "First Resonance", role: "Software Engineering Intern, Platform", place: "Los Angeles", date: "returning to school after summer 2027", degree: "bachelor's or master's degree", dovsDate: "Doesn't mention returning to school.", dovsTag: "Master's", dovs: "first-resonance/software-engineering-intern-platform-summer-2027", post: "https://jobs.ashbyhq.com/first-resonance/0c88b508-432d-442d-aa5f-486e08aaf5a7", note: "You must also be based in Los Angeles and meet a US-person requirement." },
+    { company: "OpenSesame", role: "Software Engineering Internship", place: "Remote", date: "", degree: "undergraduate, postgraduate, or associate programs accepted", dovs: "opensesame/software-engineering-internship-summer-2027", post: "https://job-boards.greenhouse.io/opensesame/jobs/8418272", note: "Open to current students and people who graduated in the past 12 months." },
+    { company: "Blacksmith", role: "Software Engineering Intern", place: "New York City", date: "", degree: "", dovs: "blacksmith/software-engineering-intern", post: "https://jobs.ashbyhq.com/Blacksmith/0536033c-4e6a-4aa5-8418-d412a4ae6374", note: "Asks that you are currently pursuing a degree." },
+    { company: "Netic", role: "Software Engineer, Intern", place: "San Francisco", date: "", degree: "", dovs: "netic/software-engineer-intern", post: "https://jobs.ashbyhq.com/netic/4fdf0ad2-7cc7-465d-8045-80adf42e90f1" },
+    { company: "Base", role: "Software Engineering Intern", place: "Austin", date: "", degree: "", dovs: "base/software-engineering-intern", post: "https://jobs.ashbyhq.com/base-power/5353ea33-57d4-46fa-9a96-e392a3f841bc" },
+  ].map((r) => ({ ...r, read: readPosting(`${r.date}\n${r.degree}`) }));
+
+  const LABEL = { fits: "Date fits", out: "Rules you out", unknown: "Not stated" };
+  const ORDER = { fits: 0, unknown: 1, out: 2 };
+  const START = monthKey(2027, 1), MONTHS_SHOWN = 48;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const pct = (key) => Math.min(100, Math.max(0, ((key - START) / MONTHS_SHOWN) * 100));
+  const open = new Set(["Moloco"]);
+
+  const me = () => monthKey(Number($("year").value), Number($("season").value));
+
+  function timeline(read, key) {
+    if (!read.windows) return `<span class="none">No graduation date in the posting</span>`;
+    const blocks = read.windows.map(([a, b]) => `<i style="left:${pct(a)}%;width:${pct(b + 1) - pct(a)}%"></i>`).join("");
+    return `<div class="track">${blocks}<u style="left:${pct(key + 0.5)}%"></u></div>`;
+  }
+
+  function card(r, key) {
+    const status = checkDate(r.read, key);
+    const degrees = r.read.degrees.join(", ");
+    const wrongTag = r.dovsTag && degrees.includes("Bachelor's");
+    return `<details class="role" data-name="${esc(r.company)}"${open.has(r.company) ? " open" : ""}>
+      <summary><span><b>${esc(r.company)}</b><span class="small dim">${esc(r.role)}, ${esc(r.place)}</span></span>
+        <span class="when">${timeline(r.read, key)}</span><span class="chip ${status}">${LABEL[status]}</span></summary>
+      <div class="more">
+        <div><h3>The posting says</h3><p>${r.date ? `“${esc(r.date)}”` : "No graduation date."}</p></div>
+        <div><h3>The Dovs summary shows</h3><p>${esc(r.dovsDate || "Nothing about graduation, which matches the posting.")}</p></div>
+        ${degrees ? `<div><h3>Degrees accepted</h3><p>${esc(degrees)}</p></div>` : ""}
+        ${wrongTag ? `<div><h3>Dovs education tag</h3><p>${esc(r.dovsTag)} only</p></div>` : ""}
+        ${r.note ? `<p class="links small">${esc(r.note)}</p>` : ""}
+        <p class="links small"><a href="${esc(r.post)}">Original posting</a> &nbsp; <a href="https://dovs.ai/${esc(r.dovs)}">Dovs listing</a></p>
+      </div></details>`;
+  }
+
+  function drawRoles() {
+    const key = me();
+    const rows = ROLES.map((r) => ({ r, status: checkDate(r.read, key) })).sort((a, b) => ORDER[a.status] - ORDER[b.status]);
+    const n = (s) => rows.filter((x) => x.status === s).length;
+    $("outN").textContent = n("out");
+    $("outText").textContent = `of ${rows.length} roles ${n("out") === 1 ? "rules" : "rule"} you out by graduation date. ${n("fits")} ${n("fits") === 1 ? "fits" : "fit"}, and ${n("unknown")} ${n("unknown") === 1 ? "doesn't" : "don't"} say.`;
+    $("roles").innerHTML = rows.filter((x) => !($("hide").checked && x.status === "out")).map((x) => card(x.r, key)).join("");
+  }
+
+  function drawPaste() {
+    const text = $("paste").value.trim();
+    if (!text) { $("result").innerHTML = "<p>Paste a posting to check it.</p>"; return; }
+    const read = readPosting(text);
+    const status = checkDate(read, me());
+    const when = `${$("season").selectedOptions[0].text.toLowerCase()} ${$("year").value}`;
+    $("result").innerHTML = `<b class="chip ${status}" style="text-align:left">${LABEL[status]}</b>
+      <p>${read.evidence ? `For ${when}, based on: “${esc(read.evidence)}”` : "No graduation date found. Check the posting yourself before applying."}</p>
+      <p class="small">Degrees mentioned: ${esc(read.degrees.join(", ") || "none found")}</p>`;
+  }
+
+  const draw = () => { drawRoles(); drawPaste(); };
+  for (const id of ["season", "year", "hide"]) $(id).addEventListener("change", draw);
+  $("paste").addEventListener("input", drawPaste);
+  $("roles").addEventListener("toggle", (e) => {
+    const name = e.target.dataset?.name;
+    if (name && e.target.isConnected) e.target.open ? open.add(name) : open.delete(name);
+  }, true);
+
+  // Keep the visitor's choices if the page is updated while they have it open.
+  const state = () => ({ season: $("season").value, year: $("year").value, hide: $("hide").checked, paste: $("paste").value });
+  const start = (s) => {
+    if (s && s.year) { $("season").value = s.season; $("year").value = s.year; $("hide").checked = s.hide; $("paste").value = s.paste; }
+    draw();
+  };
+  window.claude?.hot?.snapshot(state);
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
