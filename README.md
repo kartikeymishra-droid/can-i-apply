@@ -1,6 +1,6 @@
 # Can I apply?
 
-Pick when you graduate and see which internships take your year.
+Pick when you graduate and see which internships take your year. Each row shows every graduation term from 2027 to 2030, so you can compare postings at a glance.
 
 **Try it: https://kartikeymishra-droid.github.io/can-i-apply/**
 
@@ -11,6 +11,8 @@ I was looking at internships on [Dovs](https://dovs.ai) and compared 10 of them 
 ## On every Dovs job
 
 The demo has 10 jobs. The browser extension in `extension/` does the same check on any job you open on Dovs, right under "Start your page".
+
+![The check on a Moloco internship on Dovs](on-dovs.png)
 
 To install it in Edge or Chrome:
 

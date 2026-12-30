@@ -21,18 +21,21 @@
   </label>
 </header>
 
-<p class="intro">Ten internships listed on Dovs, sorted by whether they take your graduation year.</p>
+<section class="intro">
+  <h1 id="headline" aria-live="polite"></h1>
+  <p id="finding"></p>
+</section>
 
 <main id="jobs">
   <div class="list" id="list"></div>
-  <article id="detail" aria-live="polite"></article>
+  <article id="detail"></article>
 </main>
 
 <main id="check" hidden>
   <div class="paste">
     <label for="paste">Paste a job posting</label>
     <textarea id="paste" placeholder="Copy the whole posting and paste it here"></textarea>
-    <button type="button" id="example">Use an example</button>
+    <div class="examples" id="examples">Or try one:</div>
   </div>
   <div id="answer" aria-live="polite"></div>
 </main>
@@ -40,7 +43,7 @@
 <footer>
   Made by Kartikey Mishra as an idea for <a href="https://dovs.ai">Dovs</a>. Not affiliated with them.
   Postings checked Dec 29, 2026.
-  <a href="https://github.com/kartikeymishra-droid/can-i-apply">Code</a>
+  <a href="https://github.com/kartikeymishra-droid/can-i-apply">Code and browser extension</a>
 </footer>
 
 <script src="eligibility.js"></script>

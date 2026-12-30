@@ -6,12 +6,27 @@ const GROUPS = [
   ["unknown", "Doesn't give a year"],
   ["out", "Doesn't take your year"],
 ];
-const EXAMPLE = `Software Engineering Intern, Summer 2027
+// Different ways postings word the same rule.
+const EXAMPLES = {
+  "A range": `Software Engineering Intern, Summer 2027
 
-What we're looking for:
 You are working toward a bachelor's or master's degree in computer science.
 You expect to graduate between December 2027 and June 2028.
-You have built something you're proud of.`;
+You have built something you're proud of.`,
+  "A cutoff": `Data Engineering Intern, Summer 2027
+
+Currently enrolled in a bachelor's program.
+Must complete your degree no later than May 2029.
+Comfortable with Python and SQL.`,
+  "Back to school": `Platform Intern, Summer 2027
+
+Pursuing a bachelor's or master's degree.
+Must be returning to school after summer 2027.`,
+  "No year": `Backend Intern, Summer 2027
+
+Currently pursuing a degree in computer science.
+You enjoy working on a small team and shipping often.`,
+};
 
 const SAVED = "can-i-apply-graduation";
 const slug = (company) => company.toLowerCase().replace(/ /g, "-");
@@ -19,12 +34,14 @@ let selected = "Moloco";
 
 for (const role of ROLES) role.read = readPosting(`${role.date}\n${role.degree}`);
 
-// Fill the graduation menu: spring and fall, 2027 to 2030.
+// Spring and fall, 2027 to 2030. Used by the menu and by the grid columns.
+const TERMS = [];
 for (let year = 2027; year <= 2030; year++) {
   for (const [season, month] of [["spring", 5], ["fall", 12]]) {
-    $("grad").add(new Option(`${season} ${year}`, monthKey(year, month)));
+    TERMS.push({ key: monthKey(year, month), label: `${season} ${year}`, season, year });
   }
 }
+for (const term of TERMS) $("grad").add(new Option(term.label, term.key));
 $("grad").value = monthKey(2029, 5);
 try { if (localStorage.getItem(SAVED)) $("grad").value = localStorage.getItem(SAVED); } catch {}
 
@@ -53,16 +70,45 @@ function statusLine(read) {
   return `<p class="status ${status}">${text}</p>`;
 }
 
+// One square per graduation term, filled in if the posting takes it.
+function squares(read) {
+  return `<span class="squares" aria-hidden="true">${TERMS.map(({ key }) =>
+    `<i class="${checkDate(read, key)}${key === myDate() ? " mine" : ""}"></i>`).join("")}</span>`;
+}
+
+// The dates in a quote are what matters, so mark them.
+const markDates = (html) => html.replace(
+  /((?:Spring|Summer|June|May\/December|December|Dec)\s(?:of\s)?)?20\d\d/g, "<mark>$&</mark>");
+
+function drawIntro() {
+  const count = (status) => ROLES.filter((r) => checkDate(r.read, myDate()) === status).length;
+  const out = count("out");
+  $("headline").textContent = out
+    ? `${out} of these ${ROLES.length} internships won't take a ${myLabel()} graduate.`
+    : `None of these ${ROLES.length} internships rule out a ${myLabel()} graduate.`;
+  const limited = ROLES.filter((r) => /graduat/.test(r.date));
+  const hidden = limited.filter((r) => r.dovsDate !== "Shows the full dates.");
+  $("finding").textContent = `${limited.length} of the original postings give graduation dates. `
+    + `On ${hidden.length} of those, the Dovs summary leaves the date out or cuts it off.`;
+}
+
 function drawList() {
-  $("list").innerHTML = GROUPS.map(([status, title]) => {
+  const years = [...new Set(TERMS.map((t) => t.year))];
+  const head = `<div class="terms">
+      <span class="years">${years.map((y) => `<b>${y}</b>`).join("")}</span>
+      <span class="picks">${TERMS.map((t) =>
+        `<button type="button" data-key="${t.key}" aria-pressed="${t.key === myDate()}" aria-label="I graduate ${t.label}">${t.season}</button>`).join("")}</span>
+    </div>`;
+  const key = `<p class="key"><i class="fits"></i>Accepted<i></i>Not accepted<i class="unknown"></i>No year given</p>`;
+  $("list").innerHTML = head + GROUPS.map(([status, title]) => {
     const roles = ROLES.filter((r) => checkDate(r.read, myDate()) === status);
     if (!roles.length) return "";
     return `<h2>${title} (${roles.length})</h2>` + roles.map((r) => `
       <a href="#${slug(r.company)}"${r.company === selected ? ' aria-current="true"' : ""}>
-        <strong>${r.company}</strong>
-        <span>${r.role}, ${r.place}</span>
+        <span class="job"><strong>${r.company}</strong><span>${r.place}</span></span>
+        ${squares(r.read)}
       </a>`).join("");
-  }).join("");
+  }).join("") + key;
 }
 
 function drawDetail() {
@@ -76,9 +122,9 @@ function drawDetail() {
     <h1>${r.role}</h1>
     <p class="sub">${r.company}, ${r.place}</p>
     ${statusLine(r.read)}
-    ${r.read.windows ? section("Graduation dates accepted", describe(r.read.windows)) : ""}
-    ${r.date ? section("In the original posting", `“${r.date}”`) : ""}
-    ${r.dovsDate ? section("In the Dovs summary", r.dovsDate) : ""}
+    ${r.dovsDate ? section("Dovs summary today", r.dovsDate) : ""}
+    ${r.date ? section("Original posting", `“${markDates(r.date)}”`) : ""}
+    ${r.read.windows ? section("What the summary could say", `<strong>Graduation: ${describe(r.read.windows)}</strong>`) : ""}
     ${degrees.length ? section("Degrees accepted", degrees.join(", ") + (wrongTag ? `. Dovs tags it ${r.dovsTag}.` : "")) : ""}
     ${r.note ? section("Also", r.note) : ""}
     <p class="links"><a href="${r.post}">Original posting</a><a href="https://dovs.ai/${r.dovs}">Dovs listing</a></p>`;
@@ -91,13 +137,17 @@ function drawAnswer() {
     return;
   }
   const read = readPosting(text);
-  $("answer").innerHTML = statusLine(read) + (read.windows
-    ? `<p>Graduation dates accepted: ${[read, ...(read.others || [])].map((r) => describe(r.windows)).join("; ")}</p><p>Based on this line:<br>${[read, ...(read.others || [])].map((r) => `<mark>${escapeHtml(r.evidence)}</mark>`).join("<br>")}</p>`
+  const lines = read.windows ? [read, ...(read.others || [])] : [];
+  const section = (title, html) => `<h2>${title}</h2><p>${html}</p>`;
+  $("answer").innerHTML = statusLine(read) + (lines.length
+    ? section("Graduation dates accepted", lines.map((l) => describe(l.windows)).join("; "))
+      + section("The line it came from", lines.map((l) => `<mark>${escapeHtml(l.evidence)}</mark>`).join("<br>"))
     : "<p>Read the posting yourself to be sure. Unusual wording can be missed.</p>")
-    + (read.degrees.length ? `<p>Degrees mentioned: ${read.degrees.join(", ")}</p>` : "");
+    + (read.degrees.length ? section("Degrees mentioned", read.degrees.join(", ")) : "");
 }
 
 function draw() {
+  drawIntro();
   drawList();
   drawDetail();
   drawAnswer();
@@ -112,7 +162,7 @@ function showView() {
   if (role) selected = role.company;
   $("jobs").hidden = check;
   $("check").hidden = !check;
-  document.querySelector(".intro").hidden = check;
+  document.querySelector(".intro").hidden = check || (Boolean(role) && innerWidth <= 760);
   $("jobs").classList.toggle("open", Boolean(role));
   $("tab-jobs").toggleAttribute("aria-current", !check);
   $("tab-check").toggleAttribute("aria-current", check);
@@ -120,15 +170,27 @@ function showView() {
   if (check || innerWidth <= 760) scrollTo(0, 0);
 }
 
-$("grad").addEventListener("change", () => {
-  try { localStorage.setItem(SAVED, $("grad").value); } catch {}
+function setGraduation(key) {
+  $("grad").value = key;
+  try { localStorage.setItem(SAVED, key); } catch {}
   draw();
+}
+
+$("grad").addEventListener("change", () => setGraduation($("grad").value));
+$("list").addEventListener("click", (event) => {
+  const key = event.target.closest("button")?.dataset.key;
+  if (!key) return;
+  setGraduation(key);
+  document.querySelector(`[data-key="${key}"]`).focus(); // the list was redrawn
 });
 $("paste").addEventListener("input", drawAnswer);
-$("example").addEventListener("click", () => {
-  $("paste").value = EXAMPLE;
-  drawAnswer();
-});
+for (const [name, posting] of Object.entries(EXAMPLES)) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = name;
+  button.addEventListener("click", () => { $("paste").value = posting; drawAnswer(); });
+  $("examples").append(button);
+}
 addEventListener("hashchange", showView);
 
 showView();
