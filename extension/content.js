@@ -70,10 +70,13 @@
     add(words, "strong", "", {
       fits: "Takes your graduation year",
       out: "Doesn't take your graduation year",
+      mixed: "Gives more than one set of graduation dates",
       unknown: "No graduation year found in this posting",
     }[status]);
     if (read.windows) {
-      add(words, "span", "", `Graduation accepted: ${describe(read.windows)}. From the posting: “${read.evidence}”`);
+      for (const line of [read, ...(read.others || [])]) {
+        add(words, "div", "", `Graduation accepted: ${describe(line.windows)}. From the posting: “${line.evidence}”`);
+      }
     }
     buildMenu(box);
     job.row.after(box);
