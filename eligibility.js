@@ -21,7 +21,11 @@
     "gi"
   );
 
-  const GRADUATION = /graduat|class of|(?:complet|obtain|receiv|earn|finish)\w*[^.]{0,40}degree|degree (?:by|in) /i;
+  // Skips "undergraduate" and "graduate student", which aren't about when you graduate.
+  const GRADUATION = new RegExp(
+    "(?<!under|post)graduat(?!e (?:student|degree|program|school|level|stud))|class of|" +
+    `(?:complet|obtain|receiv|earn|finish)\\w*[^.]{0,40}degree|degree (?:by|in) (?=(?:${NAME})\\b|20\\d\\d)`, "i"
+  );
   const RETURNING = /return(?:ing)? to (?:school|college|university|campus|(?:an? |your |their )?(?:degree|academic)? ?program)[^.]*?\b(?:after|following|in)\b/i;
 
   // One number per month, so dates can be compared with < and >.

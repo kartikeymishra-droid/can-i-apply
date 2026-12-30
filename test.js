@@ -26,6 +26,14 @@ const cases = [
   ["Graduating in 2028, for our Summer 2027 program", 2027, SUMMER, "out"],
   ["Our Summer 2027 internship is for students graduating in 2029", 2029, SPRING, "fits"],
   ["Join us in Summer 2027.\nYou graduate Dec. 2028 - June 2029", 2029, SPRING, "fits"],
+  // Full sentences from the postings, where other dates and degrees get in the way
+  ["Currently enrolled in an undergraduate program as a junior or senior, with an expected graduation date between Spring 2027 and Spring 2028", 2027, SPRING, "fits"],
+  ["Currently pursuing a bachelor's or master's degree in Computer Science, Computer Engineering or a related field, and returning to school after summer 2027", 2027, SUMMER, "out"],
+  ["Must be a current student or have graduated within the past 12 months (undergraduate, postgraduate, or associate programs accepted).\nAnticipated start June 17, 2027 through August 28th, 2027.", 2029, SPRING, "unknown"],
+  ["Our undergraduate internship runs in Summer 2027", 2029, SPRING, "unknown"],
+  ["Pursuing a degree in computer science and available in Summer 2027", 2029, SPRING, "unknown"],
+  ["Open to graduate students for Summer 2027", 2029, SPRING, "unknown"],
+  ["You will finish your degree by May 2029", 2029, SPRING, "fits"],
   ["A paid summer 2027 internship for 12 weeks", 2029, SPRING, "unknown"],
 ];
 
