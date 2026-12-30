@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Can I apply? for Dovs",
+  "version": "1.0",
+  "description": "Shows which graduation years a job on Dovs accepts. Unofficial.",
+  "content_scripts": [
+    {
+      "matches": ["https://dovs.ai/*"],
+      "js": ["eligibility.js", "content.js"],
+      "css": ["content.css"]
+    }
+  ]
+}
